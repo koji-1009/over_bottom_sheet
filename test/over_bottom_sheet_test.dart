@@ -1555,6 +1555,146 @@ void main() {
       expect(controller.value, closeTo(0.5, 0.1));
     });
   });
+
+  _semanticsTests();
+}
+
+void _semanticsTests() {
+  group('semantics', () {
+    Widget buildSheet(
+      OverBottomSheetController controller, {
+      void Function(double)? onSnapComplete,
+    }) {
+      return _app(
+        OverBottomSheet(
+          controller: controller,
+          snapPoints: const [0.0, 0.5, 1.0],
+          maxHeight: 500,
+          minHeight: 100,
+          onSnapComplete: onSnapComplete,
+          header: const SizedBox(height: 50),
+          content: const SizedBox(),
+          child: const SizedBox.expand(),
+        ),
+      );
+    }
+
+    Finder sheetSemantics() => find.bySemanticsLabel('Bottom Sheet');
+
+    testWidgets('exposes the position and the next snap points', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final controller = OverBottomSheetController(ratio: 0.5);
+      await tester.pumpWidget(buildSheet(controller));
+
+      expect(
+        tester.getSemantics(sheetSemantics()),
+        matchesSemantics(
+          label: 'Bottom Sheet',
+          value: '50%',
+          increasedValue: '100%',
+          decreasedValue: '0%',
+          hasIncreaseAction: true,
+          hasDecreaseAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('has no increase action at the highest snap point', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final controller = OverBottomSheetController(ratio: 1.0);
+      await tester.pumpWidget(buildSheet(controller));
+
+      expect(
+        tester.getSemantics(sheetSemantics()),
+        matchesSemantics(
+          label: 'Bottom Sheet',
+          value: '100%',
+          decreasedValue: '50%',
+          hasDecreaseAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('has no decrease action at the lowest snap point', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final controller = OverBottomSheetController(ratio: 0.0);
+      await tester.pumpWidget(buildSheet(controller));
+
+      expect(
+        tester.getSemantics(sheetSemantics()),
+        matchesSemantics(
+          label: 'Bottom Sheet',
+          value: '0%',
+          increasedValue: '50%',
+          hasIncreaseAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('increase and decrease move to the next snap point', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final snaps = <double>[];
+      final controller = OverBottomSheetController(ratio: 0.0);
+      await tester.pumpWidget(
+        buildSheet(controller, onSnapComplete: snaps.add),
+      );
+
+      final sheetNode = find.semantics.byLabel('Bottom Sheet');
+
+      tester.semantics.increase(sheetNode);
+      await tester.pumpAndSettle();
+      expect(controller.value, 0.5);
+
+      tester.semantics.increase(sheetNode);
+      await tester.pumpAndSettle();
+      expect(controller.value, 1.0);
+
+      tester.semantics.decrease(sheetNode);
+      await tester.pumpAndSettle();
+      expect(controller.value, 0.5);
+
+      expect(snaps, [0.5, 1.0, 0.5]);
+      handle.dispose();
+    });
+
+    testWidgets('has no label without MaterialLocalizations', (tester) async {
+      final handle = tester.ensureSemantics();
+      final controller = OverBottomSheetController(ratio: 0.5);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Theme(
+            data: ThemeData(),
+            child: OverBottomSheet(
+              controller: controller,
+              maxHeight: 500,
+              minHeight: 100,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+
+      final semantics = tester.widget<Semantics>(
+        find.byWidgetPredicate(
+          (widget) => widget is Semantics && widget.properties.value == '50%',
+        ),
+      );
+      expect(semantics.properties.label, isNull);
+      handle.dispose();
+    });
+  });
 }
 
 /// Places a sheet whose content is a [ListView] of 50 items of 40px.

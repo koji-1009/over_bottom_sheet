@@ -308,10 +308,11 @@ class OverBottomSheet extends StatefulWidget {
   /// The parameter is the snap point that the sheet will animate to.
   final void Function(double targetRatio)? onDragEnd;
 
-  /// Called when the sheet finishes animating to a snap point.
+  /// Called when the sheet finishes animating to a snap point after a drag
+  /// or an accessibility action.
   ///
   /// This is not called if the animation is interrupted by another drag
-  /// or animation.
+  /// or animation, nor for animations started from the [controller].
   final void Function(double ratio)? onSnapComplete;
 
   @override
@@ -560,11 +561,63 @@ class _OverBottomSheetState extends State<OverBottomSheet>
     );
 
     widget.onDragEnd?.call(targetSnap);
-    _runAnimation(targetSnap).then((completed) {
+    _snapTo(targetSnap);
+  }
+
+  /// Animates to [snap] and reports it to [OverBottomSheet.onSnapComplete]
+  /// unless the animation is interrupted.
+  void _snapTo(double snap) {
+    _runAnimation(snap).then((completed) {
       if (completed && mounted) {
-        widget.onSnapComplete?.call(targetSnap);
+        widget.onSnapComplete?.call(snap);
       }
     });
+  }
+
+  /// The closest snap point above [value], or null at the highest one.
+  double? _nextSnapAbove(double value) {
+    for (final snap in _sortedSnaps) {
+      if (snap > value + precisionErrorTolerance) {
+        return snap;
+      }
+    }
+    return null;
+  }
+
+  /// The closest snap point below [value], or null at the lowest one.
+  double? _nextSnapBelow(double value) {
+    for (final snap in _sortedSnaps.reversed) {
+      if (snap < value - precisionErrorTolerance) {
+        return snap;
+      }
+    }
+    return null;
+  }
+
+  /// Exposes the position of the sheet to assistive technologies, which can
+  /// move it to the next snap point up or down.
+  Widget _buildSemantics({
+    required BuildContext context,
+    required double value,
+    required Widget child,
+  }) {
+    String percent(double ratio) => '${(ratio * 100).round()}%';
+
+    final above = _nextSnapAbove(value);
+    final below = _nextSnapBelow(value);
+    return Semantics(
+      container: true,
+      label: Localizations.of<MaterialLocalizations>(
+        context,
+        MaterialLocalizations,
+      )?.bottomSheetLabel,
+      value: percent(value),
+      increasedValue: above == null ? null : percent(above),
+      decreasedValue: below == null ? null : percent(below),
+      onIncrease: above == null ? null : () => _snapTo(above),
+      onDecrease: below == null ? null : () => _snapTo(below),
+      child: child,
+    );
   }
 
   /// Wraps [child] with the vertical drag handling of the sheet.
@@ -619,7 +672,11 @@ class _OverBottomSheetState extends State<OverBottomSheet>
               valueListenable: _controller,
               builder: (context, value, child) => Transform.translate(
                 offset: Offset(0, (1 - value) * base),
-                child: child,
+                child: _buildSemantics(
+                  context: context,
+                  value: value,
+                  child: child!,
+                ),
               ),
               child: Material(
                 color:
