@@ -6,7 +6,7 @@
 /// - Multiple snap points for positioning
 /// - Nested scroll support for scrollable content
 /// - Programmatic control via controller
-/// - Material 3 theming support
+/// - Material 3 theming support via `package:material_ui`
 ///
 /// ## Usage
 ///
@@ -27,13 +27,16 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // region Controller
 
 /// Type definition for animation handler callback.
-typedef AnimationHandler =
-    Future<void> Function(double ratio, {Duration? duration, Curve? curve});
+typedef AnimationHandler = Future<void> Function(
+  double ratio, {
+  Duration? duration,
+  Curve? curve,
+});
 
 /// Controller that manages the ratio of [OverBottomSheet] being displayed.
 ///
@@ -115,8 +118,10 @@ class OverBottomSheetController extends ValueNotifier<double> {
 // region Widget
 
 /// Function to create a widget using the display ratio of [OverBottomSheet].
-typedef RatioWidgetBuilder =
-    Widget Function(BuildContext context, double ratio);
+typedef RatioWidgetBuilder = Widget Function(
+  BuildContext context,
+  double ratio,
+);
 
 /// A widget that displays an always-visible, draggable bottom sheet.
 ///
@@ -169,8 +174,7 @@ class OverBottomSheet extends StatefulWidget {
     this.onDragStart,
     this.onDragEnd,
     this.onSnapComplete,
-  }) : assert(snapPoints.length >= 2, 'snapPoints must have at least 2 values'),
-       assert(maxHeight > 0, 'maxHeight must be greater than 0'),
+  }) : assert(maxHeight > 0, 'maxHeight must be greater than 0'),
        assert(minHeight >= 0, 'minHeight must not be negative'),
        assert(width == null || width > 0, 'width must be greater than 0'),
        assert(velocityThreshold >= 0, 'velocityThreshold must not be negative');
@@ -349,6 +353,12 @@ class _OverBottomSheetState extends State<OverBottomSheet>
       );
 
   void _updateSortedSnaps() {
+    // Checked here rather than in the constructor: a const constructor
+    // cannot read the length of a list.
+    assert(
+      widget.snapPoints.length >= 2,
+      'snapPoints must have at least 2 values, but got ${widget.snapPoints}',
+    );
     assert(
       widget.snapPoints.every((snap) => snap >= 0.0 && snap <= 1.0),
       'snapPoints must be between 0.0 and 1.0, but got ${widget.snapPoints}',
@@ -438,7 +448,7 @@ class _OverBottomSheetState extends State<OverBottomSheet>
         : constraints.maxHeight * widget.minHeight;
 
     // Calculate width
-    double maxW = constraints.maxWidth;
+    var maxW = constraints.maxWidth;
     if (widget.width != null) {
       maxW = widget.width! > 1.0
           ? widget.width!

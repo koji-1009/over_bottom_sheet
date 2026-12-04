@@ -1,6 +1,35 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:over_bottom_sheet/over_bottom_sheet.dart';
+
+const _red = Color(0xFFFF0000);
+const _blue = Color(0xFF0000FF);
+
+/// Places [child] as the body of a [Scaffold] in a [MaterialApp].
+Widget _app(Widget child, {ThemeData? theme}) {
+  return MaterialApp(
+    theme: theme,
+    home: Scaffold(body: child),
+  );
+}
+
+/// Finds the [Material] that draws the sheet.
+Finder _sheetMaterial() {
+  return find.descendant(
+    of: find.byType(OverBottomSheet),
+    matching: find.byType(Material),
+  );
+}
+
+/// Finds the drag handle of the sheet.
+Finder _dragHandle() {
+  return find.descendant(
+    of: find.byType(OverBottomSheet),
+    matching: find.byType(Container),
+  );
+}
 
 void main() {
   group('calculateTargetSnap', () {
@@ -107,16 +136,14 @@ void main() {
     testWidgets('renders correctly', (tester) async {
       final controller = OverBottomSheetController();
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const Text('Header'),
-              content: const Text('Sheet Content'),
-              child: const Text('Main Content'),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const Text('Header'),
+            content: const Text('Sheet Content'),
+            child: const Text('Main Content'),
           ),
         ),
       );
@@ -129,16 +156,14 @@ void main() {
     testWidgets('drag updates ratio', (tester) async {
       final controller = OverBottomSheetController(ratio: 1.0);
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              header: Container(height: 50, color: Colors.red),
-              content: Container(height: 450, color: Colors.blue),
-              child: const SizedBox(height: 800, width: 400),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            header: Container(height: 50, color: _red),
+            content: Container(height: 450, color: _blue),
+            child: const SizedBox(height: 800, width: 400),
           ),
         ),
       );
@@ -155,27 +180,25 @@ void main() {
     testWidgets('controller.open/close animates', (tester) async {
       final controller = OverBottomSheetController(ratio: 0.0);
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
 
       expect(controller.value, 0.0);
 
-      controller.open();
+      unawaited(controller.open());
       await tester.pumpAndSettle();
       expect(controller.value, 1.0);
 
-      controller.close();
+      unawaited(controller.close());
       await tester.pumpAndSettle();
       expect(controller.value, 0.0);
     });
@@ -183,26 +206,24 @@ void main() {
     testWidgets('animateTo moves to specific ratio', (tester) async {
       final controller = OverBottomSheetController(ratio: 0.0);
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              snapPoints: const [0.0, 0.3, 0.7, 1.0],
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            snapPoints: const [0.0, 0.3, 0.7, 1.0],
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
 
-      controller.animateTo(0.7);
+      unawaited(controller.animateTo(0.7));
       await tester.pumpAndSettle();
       expect(controller.value, 0.7);
 
-      controller.animateTo(0.3);
+      unawaited(controller.animateTo(0.3));
       await tester.pumpAndSettle();
       expect(controller.value, 0.3);
     });
@@ -210,19 +231,17 @@ void main() {
     testWidgets('fixed height values work correctly', (tester) async {
       final controller = OverBottomSheetController(ratio: 1.0);
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              height: 800,
-              width: 400,
-              child: OverBottomSheet(
-                controller: controller,
-                maxHeight: 300, // Fixed pixels
-                minHeight: 100, // Fixed pixels
-                header: const SizedBox(height: 50),
-                content: const SizedBox(),
-                child: const SizedBox(),
-              ),
+        _app(
+          SizedBox(
+            height: 800,
+            width: 400,
+            child: OverBottomSheet(
+              controller: controller,
+              maxHeight: 300, // Fixed pixels
+              minHeight: 100, // Fixed pixels
+              header: const SizedBox(height: 50),
+              content: const SizedBox(),
+              child: const SizedBox(),
             ),
           ),
         ),
@@ -243,16 +262,14 @@ void main() {
 
       final controller = OverBottomSheetController(ratio: 1.0);
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 0.5, // 800 * 0.5 = 400
-              minHeight: 0.1, // 800 * 0.1 = 80
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 0.5, // 800 * 0.5 = 400
+            minHeight: 0.1, // 800 * 0.1 = 80
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -274,16 +291,14 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              maxHeight: 400,
-              minHeight: 100,
-              width: 400, // Fixed 400px
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          const OverBottomSheet(
+            maxHeight: 400,
+            minHeight: 100,
+            width: 400, // Fixed 400px
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
           ),
         ),
       );
@@ -304,16 +319,14 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              maxHeight: 400,
-              minHeight: 100,
-              width: 0.5, // 50% of parent -> 400
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          const OverBottomSheet(
+            maxHeight: 400,
+            minHeight: 100,
+            width: 0.5, // 50% of parent -> 400
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
           ),
         ),
       );
@@ -337,16 +350,14 @@ void main() {
 
       final controller = OverBottomSheetController(ratio: 1.0);
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 0.5, // Ratio -> 800 * 0.5 = 400
-              minHeight: 100, // Fixed -> 100
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 0.5, // Ratio -> 800 * 0.5 = 400
+            minHeight: 100, // Fixed -> 100
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -367,39 +378,37 @@ void main() {
       final controller = OverBottomSheetController(ratio: 1.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              handleNestedScroll: true,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              // Use a Builder to get context for dispatching notifications
-              content: Builder(
-                builder: (context) {
-                  return GestureDetector(
-                    onTap: () {
-                      // Dispatch notification manually: Simulate NOT at top
-                      ScrollUpdateNotification(
-                        depth: 0,
-                        metrics: FixedScrollMetrics(
-                          minScrollExtent: 0,
-                          maxScrollExtent: 1000,
-                          pixels: 100, // NOT at top
-                          viewportDimension: 400,
-                          axisDirection: AxisDirection.down,
-                          devicePixelRatio: 1.0,
-                        ),
-                        context: context,
-                      ).dispatch(context);
-                    },
-                    child: Container(height: 450, color: Colors.blue),
-                  );
-                },
-              ),
-              child: const SizedBox(),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            handleNestedScroll: true,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            // Use a Builder to get context for dispatching notifications
+            content: Builder(
+              builder: (context) {
+                return GestureDetector(
+                  onTap: () {
+                    // Dispatch notification manually: Simulate NOT at top
+                    ScrollUpdateNotification(
+                      depth: 0,
+                      metrics: FixedScrollMetrics(
+                        minScrollExtent: 0,
+                        maxScrollExtent: 1000,
+                        pixels: 100, // NOT at top
+                        viewportDimension: 400,
+                        axisDirection: AxisDirection.down,
+                        devicePixelRatio: 1.0,
+                      ),
+                      context: context,
+                    ).dispatch(context);
+                  },
+                  child: Container(height: 450, color: _blue),
+                );
+              },
             ),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -420,37 +429,35 @@ void main() {
       final controller = OverBottomSheetController(ratio: 1.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              handleNestedScroll: true,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: Builder(
-                builder: (context) {
-                  return GestureDetector(
-                    onTap: () {
-                      ScrollUpdateNotification(
-                        depth: 0,
-                        metrics: FixedScrollMetrics(
-                          minScrollExtent: 0,
-                          maxScrollExtent: 1000,
-                          pixels: 0, // AT top
-                          viewportDimension: 400,
-                          axisDirection: AxisDirection.down,
-                          devicePixelRatio: 1.0,
-                        ),
-                        context: context,
-                      ).dispatch(context);
-                    },
-                    child: Container(height: 450, color: Colors.blue),
-                  );
-                },
-              ),
-              child: const SizedBox(),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            handleNestedScroll: true,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: Builder(
+              builder: (context) {
+                return GestureDetector(
+                  onTap: () {
+                    ScrollUpdateNotification(
+                      depth: 0,
+                      metrics: FixedScrollMetrics(
+                        minScrollExtent: 0,
+                        maxScrollExtent: 1000,
+                        pixels: 0, // AT top
+                        viewportDimension: 400,
+                        axisDirection: AxisDirection.down,
+                        devicePixelRatio: 1.0,
+                      ),
+                      context: context,
+                    ).dispatch(context);
+                  },
+                  child: Container(height: 450, color: _blue),
+                );
+              },
             ),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -470,17 +477,15 @@ void main() {
       final controller = OverBottomSheetController(ratio: 0.5);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              snapPoints: const [0.0, 0.5, 1.0],
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            snapPoints: const [0.0, 0.5, 1.0],
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -499,17 +504,15 @@ void main() {
       final controller = OverBottomSheetController(ratio: 0.5);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              snapPoints: const [0.0, 0.5, 1.0],
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            snapPoints: const [0.0, 0.5, 1.0],
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -529,19 +532,17 @@ void main() {
       final receivedRatios = <double>[];
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              headerBuilder: (context, ratio) {
-                receivedRatios.add(ratio);
-                return Container(height: 50, color: Colors.red);
-              },
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            headerBuilder: (context, ratio) {
+              receivedRatios.add(ratio);
+              return Container(height: 50, color: _red);
+            },
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -562,19 +563,17 @@ void main() {
       final receivedRatios = <double>[];
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              contentBuilder: (context, ratio) {
-                receivedRatios.add(ratio);
-                return Container(color: Colors.blue);
-              },
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            contentBuilder: (context, ratio) {
+              receivedRatios.add(ratio);
+              return Container(color: _blue);
+            },
+            child: const SizedBox(),
           ),
         ),
       );
@@ -594,17 +593,15 @@ void main() {
       final controller = OverBottomSheetController(ratio: 1.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              snapPoints: const [0.0, 0.5, 1.0],
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            snapPoints: const [0.0, 0.5, 1.0],
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -623,17 +620,15 @@ void main() {
       final controller = OverBottomSheetController(ratio: 0.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              snapPoints: const [0.0, 0.5, 1.0],
-              maxHeight: 500,
-              minHeight: 100,
-              header: Container(height: 50, color: Colors.red),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            snapPoints: const [0.0, 0.5, 1.0],
+            maxHeight: 500,
+            minHeight: 100,
+            header: Container(height: 50, color: _red),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -653,18 +648,16 @@ void main() {
       final controller = OverBottomSheetController(ratio: 0.6);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              snapPoints: const [0.0, 0.5, 1.0],
-              velocityThreshold: 500, // High threshold
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            snapPoints: const [0.0, 0.5, 1.0],
+            velocityThreshold: 500, // High threshold
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -682,17 +675,15 @@ void main() {
       final controller = OverBottomSheetController(ratio: 1.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              onDragStart: () => dragStarted = true,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            onDragStart: () => dragStarted = true,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -710,18 +701,16 @@ void main() {
       final controller = OverBottomSheetController(ratio: 1.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              snapPoints: const [0.0, 0.5, 1.0],
-              onDragEnd: (ratio) => targetRatio = ratio,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            snapPoints: const [0.0, 0.5, 1.0],
+            onDragEnd: (ratio) => targetRatio = ratio,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -743,18 +732,16 @@ void main() {
       final controller = OverBottomSheetController(ratio: 1.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              snapPoints: const [0.0, 0.5, 1.0],
-              onSnapComplete: (ratio) => snapRatio = ratio,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            snapPoints: const [0.0, 0.5, 1.0],
+            onSnapComplete: (ratio) => snapRatio = ratio,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -771,15 +758,13 @@ void main() {
 
     testWidgets('sheet returns child only when base is zero', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              maxHeight: 100,
-              minHeight: 100, // Same as maxHeight -> base = 0
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const Text('Only Child'),
-            ),
+        _app(
+          const OverBottomSheet(
+            maxHeight: 100,
+            minHeight: 100, // Same as maxHeight -> base = 0
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: Text('Only Child'),
           ),
         ),
       );
@@ -800,16 +785,14 @@ void main() {
 
     testWidgets('showDragHandle displays drag handle', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              maxHeight: 500,
-              minHeight: 100,
-              showDragHandle: true,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          const OverBottomSheet(
+            maxHeight: 500,
+            minHeight: 100,
+            showDragHandle: true,
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
           ),
         ),
       );
@@ -826,34 +809,170 @@ void main() {
       );
 
       expect(dragHandle, findsOneWidget);
+
+      final theme = Theme.of(tester.element(dragHandle));
+      final decoration =
+          tester.widget<Container>(dragHandle).decoration! as BoxDecoration;
+      expect(
+        decoration.color,
+        theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+      );
+      expect(tester.getSize(dragHandle), const Size(32, 4));
     });
 
-    testWidgets('custom colors are applied', (tester) async {
+    testWidgets('drag handle is hidden by default', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              maxHeight: 500,
-              minHeight: 100,
-              backgroundColor: Colors.amber,
-              elevation: 10.0,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
+        _app(
+          const OverBottomSheet(
+            maxHeight: 500,
+            minHeight: 100,
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
+          ),
+        ),
+      );
+
+      expect(_dragHandle(), findsNothing);
+    });
+
+    testWidgets('custom drag handle color and size are applied', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const OverBottomSheet(
+            maxHeight: 500,
+            minHeight: 100,
+            showDragHandle: true,
+            dragHandleColor: _red,
+            dragHandleSize: Size(48, 6),
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
+          ),
+        ),
+      );
+
+      final decoration =
+          tester.widget<Container>(_dragHandle()).decoration! as BoxDecoration;
+
+      expect(decoration.color, _red);
+      expect(decoration.borderRadius, BorderRadius.circular(3));
+      expect(tester.getSize(_dragHandle()), const Size(48, 6));
+    });
+
+    testWidgets('default appearance follows the color scheme', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          const OverBottomSheet(
+            maxHeight: 500,
+            minHeight: 100,
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
+          ),
+        ),
+      );
+
+      final theme = Theme.of(tester.element(find.byType(OverBottomSheet)));
+      final material = tester.widget<Material>(_sheetMaterial());
+
+      expect(material.color, theme.colorScheme.surfaceContainerLow);
+      expect(material.elevation, 1.0);
+      expect(material.shadowColor, Colors.transparent);
+      expect(material.surfaceTintColor, Colors.transparent);
+      expect(material.shape, isNull);
+      expect(material.clipBehavior, Clip.none);
+    });
+
+    testWidgets('bottomSheetTheme of material_ui is applied', (tester) async {
+      const shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      );
+
+      await tester.pumpWidget(
+        _app(
+          const OverBottomSheet(
+            maxHeight: 500,
+            minHeight: 100,
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
+          ),
+          theme: ThemeData(
+            bottomSheetTheme: const BottomSheetThemeData(
+              backgroundColor: _red,
+              elevation: 6,
+              shadowColor: _blue,
+              surfaceTintColor: _blue,
+              shape: shape,
+              clipBehavior: Clip.antiAlias,
+              showDragHandle: true,
+              dragHandleColor: _blue,
+              dragHandleSize: Size(40, 6),
             ),
           ),
         ),
       );
 
-      final material = tester.widget<Material>(
-        find.descendant(
-          of: find.byType(OverBottomSheet),
-          matching: find.byType(Material),
+      final material = tester.widget<Material>(_sheetMaterial());
+      expect(material.color, _red);
+      expect(material.elevation, 6);
+      expect(material.shadowColor, _blue);
+      expect(material.surfaceTintColor, _blue);
+      expect(material.shape, shape);
+      expect(material.clipBehavior, Clip.antiAlias);
+
+      final decoration =
+          tester.widget<Container>(_dragHandle()).decoration! as BoxDecoration;
+      expect(decoration.color, _blue);
+      expect(tester.getSize(_dragHandle()), const Size(40, 6));
+    });
+
+    testWidgets('widget values take priority over bottomSheetTheme', (
+      tester,
+    ) async {
+      const shape = StadiumBorder();
+
+      await tester.pumpWidget(
+        _app(
+          const OverBottomSheet(
+            maxHeight: 500,
+            minHeight: 100,
+            backgroundColor: _blue,
+            elevation: 10,
+            shadowColor: _red,
+            surfaceTintColor: _red,
+            shape: shape,
+            clipBehavior: Clip.hardEdge,
+            showDragHandle: false,
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
+          ),
+          theme: ThemeData(
+            bottomSheetTheme: const BottomSheetThemeData(
+              backgroundColor: _red,
+              elevation: 6,
+              shadowColor: _blue,
+              surfaceTintColor: _blue,
+              shape: RoundedRectangleBorder(),
+              clipBehavior: Clip.antiAlias,
+              showDragHandle: true,
+            ),
+          ),
         ),
       );
 
-      expect(material.color, Colors.amber);
-      expect(material.elevation, 10.0);
+      final material = tester.widget<Material>(_sheetMaterial());
+      expect(material.color, _blue);
+      expect(material.elevation, 10);
+      expect(material.shadowColor, _red);
+      expect(material.surfaceTintColor, _red);
+      expect(material.shape, shape);
+      expect(material.clipBehavior, Clip.hardEdge);
+      expect(_dragHandle(), findsNothing);
     });
 
     testWidgets('controller can be changed dynamically', (tester) async {
@@ -861,16 +980,14 @@ void main() {
       final controller2 = OverBottomSheetController(ratio: 1.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller1,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller1,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -878,22 +995,20 @@ void main() {
       expect(controller1.value, 0.5);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller2,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller2,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
 
       // New controller animateTo should work
-      controller2.animateTo(0.3);
+      unawaited(controller2.animateTo(0.3));
       await tester.pumpAndSettle();
       expect(controller2.value, 0.3);
     });
@@ -902,33 +1017,29 @@ void main() {
       final controller = OverBottomSheetController(ratio: 0.5);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              snapPoints: const [0.0, 1.0],
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            snapPoints: const [0.0, 1.0],
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              snapPoints: const [0.0, 0.25, 0.5, 0.75, 1.0],
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            snapPoints: const [0.0, 0.25, 0.5, 0.75, 1.0],
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -948,15 +1059,13 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          const OverBottomSheet(
+            maxHeight: 500,
+            minHeight: 100,
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
           ),
         ),
       );
@@ -971,27 +1080,25 @@ void main() {
       final controller = OverBottomSheetController(ratio: 0.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
 
       var completed = false;
-      controller.open().then((_) => completed = true);
+      unawaited(controller.open().then((_) => completed = true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
       // Interrupt the running animation with another one.
-      controller.animateTo(0.5);
+      unawaited(controller.animateTo(0.5));
       await tester.pumpAndSettle();
       await tester.pump();
 
@@ -1005,31 +1112,41 @@ void main() {
       final controller = OverBottomSheetController(ratio: 0.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
 
       var completed = false;
-      controller.open().then((_) => completed = true);
+      unawaited(controller.open().then((_) => completed = true));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
+      // The sheet is still near the bottom, so drag from a point inside it.
+      // Base: 500 - 100 = 400. The bottom 100px always belong to the sheet.
+      final sheetPoint =
+          tester.getBottomLeft(find.byType(OverBottomSheet)) +
+          const Offset(200, -50);
+      final ratioBeforeDrag = controller.value;
+      expect(ratioBeforeDrag, greaterThan(0.0));
+      expect(ratioBeforeDrag, lessThan(0.5));
+
       // Interrupt the running animation with a drag.
-      await tester.drag(find.byType(OverBottomSheet), const Offset(0, 40));
+      await tester.dragFrom(sheetPoint, const Offset(0, 40));
       await tester.pumpAndSettle();
       await tester.pump();
 
       expect(completed, true);
+      // The drag stopped the opening animation: the sheet snaps back to the
+      // nearest snap point instead of finishing at 1.0.
+      expect(controller.value, 0.0);
     });
 
     testWidgets('onSnapComplete is not called when the animation is '
@@ -1038,18 +1155,16 @@ void main() {
       final controller = OverBottomSheetController(ratio: 1.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              maxHeight: 500,
-              minHeight: 100,
-              snapPoints: const [0.0, 0.5, 1.0],
-              onSnapComplete: (ratio) => snapRatio = ratio,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            maxHeight: 500,
+            minHeight: 100,
+            snapPoints: const [0.0, 0.5, 1.0],
+            onSnapComplete: (ratio) => snapRatio = ratio,
+            header: const SizedBox(height: 50),
+            content: const SizedBox(),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -1063,7 +1178,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       // Interrupt the snap animation before it finishes.
-      controller.animateTo(1.0);
+      unawaited(controller.animateTo(1.0));
       await tester.pumpAndSettle();
       await tester.pump();
 
@@ -1079,22 +1194,20 @@ void main() {
       addTearDown(scrollController.dispose);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              handleNestedScroll: true,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50, child: Text('HEADER')),
-              content: ListView.builder(
-                controller: scrollController,
-                itemCount: 50,
-                itemBuilder: (context, index) =>
-                    SizedBox(height: 40, child: Text('item$index')),
-              ),
-              child: const SizedBox(),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            handleNestedScroll: true,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50, child: Text('HEADER')),
+            content: ListView.builder(
+              controller: scrollController,
+              itemCount: 50,
+              itemBuilder: (context, index) =>
+                  SizedBox(height: 40, child: Text('item$index')),
             ),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -1116,39 +1229,37 @@ void main() {
       final controller = OverBottomSheetController(ratio: 1.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              handleNestedScroll: true,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: Builder(
-                builder: (context) {
-                  return GestureDetector(
-                    onTap: () {
-                      // A horizontal scrollable inside the content must not
-                      // be treated as the vertical content position.
-                      ScrollUpdateNotification(
-                        depth: 0,
-                        metrics: FixedScrollMetrics(
-                          minScrollExtent: 0,
-                          maxScrollExtent: 1000,
-                          pixels: 100,
-                          viewportDimension: 400,
-                          axisDirection: AxisDirection.right,
-                          devicePixelRatio: 1.0,
-                        ),
-                        context: context,
-                      ).dispatch(context);
-                    },
-                    child: Container(height: 450, color: Colors.blue),
-                  );
-                },
-              ),
-              child: const SizedBox(),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            handleNestedScroll: true,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: Builder(
+              builder: (context) {
+                return GestureDetector(
+                  onTap: () {
+                    // A horizontal scrollable inside the content must not
+                    // be treated as the vertical content position.
+                    ScrollUpdateNotification(
+                      depth: 0,
+                      metrics: FixedScrollMetrics(
+                        minScrollExtent: 0,
+                        maxScrollExtent: 1000,
+                        pixels: 100,
+                        viewportDimension: 400,
+                        axisDirection: AxisDirection.right,
+                        devicePixelRatio: 1.0,
+                      ),
+                      context: context,
+                    ).dispatch(context);
+                  },
+                  child: Container(height: 450, color: _blue),
+                );
+              },
             ),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -1169,39 +1280,37 @@ void main() {
       final controller = OverBottomSheetController(ratio: 1.0);
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              controller: controller,
-              handleNestedScroll: true,
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: Builder(
-                builder: (context) {
-                  return GestureDetector(
-                    onTap: () {
-                      // depth > 0 means the notification bubbled up from an
-                      // inner scrollable, not from the content itself.
-                      ScrollUpdateNotification(
-                        depth: 1,
-                        metrics: FixedScrollMetrics(
-                          minScrollExtent: 0,
-                          maxScrollExtent: 1000,
-                          pixels: 100,
-                          viewportDimension: 400,
-                          axisDirection: AxisDirection.down,
-                          devicePixelRatio: 1.0,
-                        ),
-                        context: context,
-                      ).dispatch(context);
-                    },
-                    child: Container(height: 450, color: Colors.blue),
-                  );
-                },
-              ),
-              child: const SizedBox(),
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            handleNestedScroll: true,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: Builder(
+              builder: (context) {
+                return GestureDetector(
+                  onTap: () {
+                    // depth > 0 means the notification bubbled up from an
+                    // inner scrollable, not from the content itself.
+                    ScrollUpdateNotification(
+                      depth: 1,
+                      metrics: FixedScrollMetrics(
+                        minScrollExtent: 0,
+                        maxScrollExtent: 1000,
+                        pixels: 100,
+                        viewportDimension: 400,
+                        axisDirection: AxisDirection.down,
+                        devicePixelRatio: 1.0,
+                      ),
+                      context: context,
+                    ).dispatch(context);
+                  },
+                  child: Container(height: 450, color: _blue),
+                );
+              },
             ),
+            child: const SizedBox(),
           ),
         ),
       );
@@ -1217,21 +1326,47 @@ void main() {
 
     testWidgets('snapPoints outside 0.0-1.0 are rejected', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OverBottomSheet(
-              snapPoints: const [0.0, 1.5],
-              maxHeight: 500,
-              minHeight: 100,
-              header: const SizedBox(height: 50),
-              content: const SizedBox(),
-              child: const SizedBox(),
-            ),
+        _app(
+          const OverBottomSheet(
+            snapPoints: [0.0, 1.5],
+            maxHeight: 500,
+            minHeight: 100,
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
           ),
         ),
       );
 
       expect(tester.takeException(), isAssertionError);
+    });
+
+    testWidgets('snapPoints with fewer than 2 values are rejected', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const OverBottomSheet(
+            snapPoints: [0.5],
+            maxHeight: 500,
+            minHeight: 100,
+            header: SizedBox(height: 50),
+            content: SizedBox(),
+            child: SizedBox(),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isAssertionError);
+    });
+
+    test('OverBottomSheet can be created as a const value', () {
+      const sheet = OverBottomSheet(
+        maxHeight: 500,
+        minHeight: 100,
+        child: SizedBox(),
+      );
+      expect(sheet.snapPoints, const [0.0, 1.0]);
     });
 
     testWidgets('ratio height inside an unbounded parent reports an error', (
@@ -1243,19 +1378,17 @@ void main() {
           errors.add(details.exception.toString());
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                OverBottomSheet(
-                  maxHeight: 0.5, // Ratio inside an unbounded height
-                  minHeight: 0.1,
-                  header: const SizedBox(height: 50),
-                  content: const SizedBox(),
-                  child: const SizedBox(),
-                ),
-              ],
-            ),
+        _app(
+          const Column(
+            children: [
+              OverBottomSheet(
+                maxHeight: 0.5, // Ratio inside an unbounded height
+                minHeight: 0.1,
+                header: SizedBox(height: 50),
+                content: SizedBox(),
+                child: SizedBox(),
+              ),
+            ],
           ),
         ),
       );
@@ -1274,20 +1407,18 @@ void main() {
           errors.add(details.exception.toString());
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Row(
-              children: [
-                OverBottomSheet(
-                  maxHeight: 500,
-                  minHeight: 100,
-                  width: 0.5, // Ratio inside an unbounded width
-                  header: const SizedBox(height: 50),
-                  content: const SizedBox(),
-                  child: const SizedBox(),
-                ),
-              ],
-            ),
+        _app(
+          const Row(
+            children: [
+              OverBottomSheet(
+                maxHeight: 500,
+                minHeight: 100,
+                width: 0.5, // Ratio inside an unbounded width
+                header: SizedBox(height: 50),
+                content: SizedBox(),
+                child: SizedBox(),
+              ),
+            ],
           ),
         ),
       );
@@ -1302,37 +1433,35 @@ void main() {
     ) async {
       final controller = OverBottomSheetController(ratio: 1.0);
 
-      Widget buildSheet({required bool handleNestedScroll}) => MaterialApp(
-        home: Scaffold(
-          body: OverBottomSheet(
-            controller: controller,
-            handleNestedScroll: handleNestedScroll,
-            maxHeight: 500,
-            minHeight: 100,
-            header: const SizedBox(height: 50),
-            content: Builder(
-              builder: (context) {
-                return GestureDetector(
-                  onTap: () {
-                    ScrollUpdateNotification(
-                      depth: 0,
-                      metrics: FixedScrollMetrics(
-                        minScrollExtent: 0,
-                        maxScrollExtent: 1000,
-                        pixels: 100, // NOT at top
-                        viewportDimension: 400,
-                        axisDirection: AxisDirection.down,
-                        devicePixelRatio: 1.0,
-                      ),
-                      context: context,
-                    ).dispatch(context);
-                  },
-                  child: Container(height: 450, color: Colors.blue),
-                );
-              },
-            ),
-            child: const SizedBox(),
+      Widget buildSheet({required bool handleNestedScroll}) => _app(
+        OverBottomSheet(
+          controller: controller,
+          handleNestedScroll: handleNestedScroll,
+          maxHeight: 500,
+          minHeight: 100,
+          header: const SizedBox(height: 50),
+          content: Builder(
+            builder: (context) {
+              return GestureDetector(
+                onTap: () {
+                  ScrollUpdateNotification(
+                    depth: 0,
+                    metrics: FixedScrollMetrics(
+                      minScrollExtent: 0,
+                      maxScrollExtent: 1000,
+                      pixels: 100, // NOT at top
+                      viewportDimension: 400,
+                      axisDirection: AxisDirection.down,
+                      devicePixelRatio: 1.0,
+                    ),
+                    context: context,
+                  ).dispatch(context);
+                },
+                child: Container(height: 450, color: _blue),
+              );
+            },
           ),
+          child: const SizedBox(),
         ),
       );
 
