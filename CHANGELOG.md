@@ -4,6 +4,7 @@
 * Fix `OverBottomSheet` failing to compile as a `const` expression. The check that `snapPoints` has at least 2 values now runs when the widget is mounted or updated.
 * Migrate the example app to `package:material_ui`.
 * Fix `handleNestedScroll` having no effect on a scrollable `content` such as a `ListView`, whose drags never moved the sheet. The sheet now provides a `PrimaryScrollController` to `content`: while the content is at its top, dragging it moves the sheet between the lowest and the highest snap points, and once the sheet reaches either end, the rest of the drag scrolls the content. A fling up that fully opens the sheet continues into the content. A scrollable with its own `controller`, or with `primary: false`, still scrolls on its own.
+* Add accessibility support: the sheet is exposed to screen readers with the "Bottom Sheet" label and its position as a percentage, and the increase and decrease actions move it to the next snap point up or down. `onSnapComplete` is also called when such a move finishes.
 
 ## 1.0.1
 

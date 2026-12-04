@@ -17,6 +17,7 @@ A Flutter widget that provides an always-visible, draggable bottom sheet with mu
 * Flexible height/width constraints with auto-detect (>1.0 = pixels, ≤1.0 = ratio)
 * Material 3 theming support via `package:material_ui` (`showDragHandle`, `shadowColor`, `surfaceTintColor`)
 * `ValueNotifier`-based controller for reactive updates
+* Screen reader support: the increase and decrease actions move the sheet between snap points
 
 ## Demo
 
@@ -102,7 +103,7 @@ OverBottomSheet(
     // User released, will snap to targetRatio
   },
   onSnapComplete: (ratio) {
-    // Animation finished at ratio
+    // Animation finished at ratio (after a drag or an accessibility action)
   },
   // ...
 )
