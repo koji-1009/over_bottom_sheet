@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:over_bottom_sheet/over_bottom_sheet.dart';
@@ -370,107 +371,6 @@ void main() {
       );
       expect(constrainedBox.constraints.maxHeight, closeTo(400, 50));
       expect(constrainedBox.constraints.minHeight, 100);
-    });
-
-    testWidgets('handleNestedScroll prevents drag when content is not at top', (
-      tester,
-    ) async {
-      final controller = OverBottomSheetController(ratio: 1.0);
-
-      await tester.pumpWidget(
-        _app(
-          OverBottomSheet(
-            controller: controller,
-            handleNestedScroll: true,
-            maxHeight: 500,
-            minHeight: 100,
-            header: const SizedBox(height: 50),
-            // Use a Builder to get context for dispatching notifications
-            content: Builder(
-              builder: (context) {
-                return GestureDetector(
-                  onTap: () {
-                    // Dispatch notification manually: Simulate NOT at top
-                    ScrollUpdateNotification(
-                      depth: 0,
-                      metrics: FixedScrollMetrics(
-                        minScrollExtent: 0,
-                        maxScrollExtent: 1000,
-                        pixels: 100, // NOT at top
-                        viewportDimension: 400,
-                        axisDirection: AxisDirection.down,
-                        devicePixelRatio: 1.0,
-                      ),
-                      context: context,
-                    ).dispatch(context);
-                  },
-                  child: Container(height: 450, color: _blue),
-                );
-              },
-            ),
-            child: const SizedBox(),
-          ),
-        ),
-      );
-
-      final contentFinder = find.byType(GestureDetector).last;
-      await tester.tap(contentFinder);
-      await tester.pump();
-
-      await tester.drag(find.byType(OverBottomSheet), const Offset(0, 100));
-      await tester.pump();
-
-      expect(controller.value, 1.0);
-    });
-
-    testWidgets('handleNestedScroll allows drag when content is at top', (
-      tester,
-    ) async {
-      final controller = OverBottomSheetController(ratio: 1.0);
-
-      await tester.pumpWidget(
-        _app(
-          OverBottomSheet(
-            controller: controller,
-            handleNestedScroll: true,
-            maxHeight: 500,
-            minHeight: 100,
-            header: const SizedBox(height: 50),
-            content: Builder(
-              builder: (context) {
-                return GestureDetector(
-                  onTap: () {
-                    ScrollUpdateNotification(
-                      depth: 0,
-                      metrics: FixedScrollMetrics(
-                        minScrollExtent: 0,
-                        maxScrollExtent: 1000,
-                        pixels: 0, // AT top
-                        viewportDimension: 400,
-                        axisDirection: AxisDirection.down,
-                        devicePixelRatio: 1.0,
-                      ),
-                      context: context,
-                    ).dispatch(context);
-                  },
-                  child: Container(height: 450, color: _blue),
-                );
-              },
-            ),
-            child: const SizedBox(),
-          ),
-        ),
-      );
-
-      final contentFinder = find.byType(GestureDetector).last;
-      await tester.tap(contentFinder);
-      await tester.pump();
-
-      // Base: 500 - 100 = 400. Drag 160px -> ratio ~= 0.6
-      await tester.drag(find.byType(OverBottomSheet), const Offset(0, 160));
-      await tester.pump();
-
-      expect(controller.value, closeTo(0.6, 0.1));
     });
 
     testWidgets('fling up snaps to next higher position', (tester) async {
@@ -1223,107 +1123,6 @@ void main() {
       expect(controller.value, closeTo(0.5, 0.05));
     });
 
-    testWidgets('horizontal scroll notifications do not block the drag', (
-      tester,
-    ) async {
-      final controller = OverBottomSheetController(ratio: 1.0);
-
-      await tester.pumpWidget(
-        _app(
-          OverBottomSheet(
-            controller: controller,
-            handleNestedScroll: true,
-            maxHeight: 500,
-            minHeight: 100,
-            header: const SizedBox(height: 50),
-            content: Builder(
-              builder: (context) {
-                return GestureDetector(
-                  onTap: () {
-                    // A horizontal scrollable inside the content must not
-                    // be treated as the vertical content position.
-                    ScrollUpdateNotification(
-                      depth: 0,
-                      metrics: FixedScrollMetrics(
-                        minScrollExtent: 0,
-                        maxScrollExtent: 1000,
-                        pixels: 100,
-                        viewportDimension: 400,
-                        axisDirection: AxisDirection.right,
-                        devicePixelRatio: 1.0,
-                      ),
-                      context: context,
-                    ).dispatch(context);
-                  },
-                  child: Container(height: 450, color: _blue),
-                );
-              },
-            ),
-            child: const SizedBox(),
-          ),
-        ),
-      );
-
-      await tester.tap(find.byType(GestureDetector).last);
-      await tester.pump();
-
-      // Base: 500 - 100 = 400. Drag 160px -> ratio ~= 0.6
-      await tester.drag(find.byType(OverBottomSheet), const Offset(0, 160));
-      await tester.pump();
-
-      expect(controller.value, closeTo(0.6, 0.1));
-    });
-
-    testWidgets('nested scroll notifications do not block the drag', (
-      tester,
-    ) async {
-      final controller = OverBottomSheetController(ratio: 1.0);
-
-      await tester.pumpWidget(
-        _app(
-          OverBottomSheet(
-            controller: controller,
-            handleNestedScroll: true,
-            maxHeight: 500,
-            minHeight: 100,
-            header: const SizedBox(height: 50),
-            content: Builder(
-              builder: (context) {
-                return GestureDetector(
-                  onTap: () {
-                    // depth > 0 means the notification bubbled up from an
-                    // inner scrollable, not from the content itself.
-                    ScrollUpdateNotification(
-                      depth: 1,
-                      metrics: FixedScrollMetrics(
-                        minScrollExtent: 0,
-                        maxScrollExtent: 1000,
-                        pixels: 100,
-                        viewportDimension: 400,
-                        axisDirection: AxisDirection.down,
-                        devicePixelRatio: 1.0,
-                      ),
-                      context: context,
-                    ).dispatch(context);
-                  },
-                  child: Container(height: 450, color: _blue),
-                );
-              },
-            ),
-            child: const SizedBox(),
-          ),
-        ),
-      );
-
-      await tester.tap(find.byType(GestureDetector).last);
-      await tester.pump();
-
-      await tester.drag(find.byType(OverBottomSheet), const Offset(0, 160));
-      await tester.pump();
-
-      expect(controller.value, closeTo(0.6, 0.1));
-    });
-
     testWidgets('snapPoints outside 0.0-1.0 are rejected', (tester) async {
       await tester.pumpWidget(
         _app(
@@ -1427,61 +1226,395 @@ void main() {
 
       expect(errors.first, contains('unbounded width'));
     });
+  });
 
-    testWidgets('toggling handleNestedScroll resets the content position', (
+  group('handleNestedScroll', () {
+    // Base: 500 - 100 = 400, so 100px of drag moves the sheet by 0.25.
+
+    testWidgets(
+      'dragging the content down at its top moves the sheet',
+      (tester) async {
+        final controller = OverBottomSheetController(ratio: 1.0);
+        await tester.pumpWidget(_scrollableSheet(controller: controller));
+
+        final gesture = await _startContentDrag(tester);
+        await gesture.moveBy(const Offset(0, 100));
+        await tester.pump();
+
+        expect(controller.value, closeTo(0.75, 1e-6));
+        expect(_contentPosition(tester).pixels, 0.0);
+        await gesture.up();
+      },
+      // Covers both the clamping and the bouncing scroll physics.
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+
+    testWidgets('dragging the content up opens the sheet before scrolling', (
+      tester,
+    ) async {
+      final controller = OverBottomSheetController(ratio: 0.5);
+      await tester.pumpWidget(_scrollableSheet(controller: controller));
+
+      final gesture = await _startContentDrag(tester, up: true);
+      final ratioAfterSlop = controller.value;
+      expect(_contentPosition(tester).pixels, 0.0);
+
+      // The sheet takes 100px of the drag.
+      await gesture.moveBy(const Offset(0, -100));
+      await tester.pump();
+      expect(controller.value, closeTo(ratioAfterSlop + 0.25, 1e-6));
+      expect(_contentPosition(tester).pixels, 0.0);
+
+      // The sheet takes what it can, and the content scrolls by the rest.
+      final roomInPixels = (1.0 - controller.value) * 400;
+      await gesture.moveBy(const Offset(0, -200));
+      await tester.pump();
+      expect(controller.value, 1.0);
+      expect(
+        _contentPosition(tester).pixels,
+        closeTo(200 - roomInPixels, 1e-6),
+      );
+      await gesture.up();
+    });
+
+    testWidgets('dragging the content down scrolls it back to its top first', (
+      tester,
+    ) async {
+      final controller = OverBottomSheetController(ratio: 1.0);
+      await tester.pumpWidget(_scrollableSheet(controller: controller));
+
+      _contentPosition(tester).jumpTo(300);
+      await tester.pump();
+
+      final gesture = await _startContentDrag(tester);
+      final pixelsAfterSlop = _contentPosition(tester).pixels;
+
+      // The content scrolls, and the sheet stays open.
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+      expect(controller.value, 1.0);
+      expect(_contentPosition(tester).pixels, pixelsAfterSlop - 100);
+
+      // The content reaches its top, and the sheet moves by the rest.
+      final toTop = _contentPosition(tester).pixels;
+      await gesture.moveBy(Offset(0, toTop + 100));
+      await tester.pump();
+      expect(_contentPosition(tester).pixels, 0.0);
+      expect(controller.value, closeTo(0.75, 1e-6));
+      await gesture.up();
+    });
+
+    testWidgets('a fling down on the content snaps the sheet', (tester) async {
+      var dragStarts = 0;
+      final dragEnds = <double>[];
+      final snaps = <double>[];
+      final controller = OverBottomSheetController(ratio: 1.0);
+      await tester.pumpWidget(
+        _scrollableSheet(
+          controller: controller,
+          snapPoints: const [0.0, 0.5, 1.0],
+          onDragStart: () => dragStarts++,
+          onDragEnd: dragEnds.add,
+          onSnapComplete: snaps.add,
+        ),
+      );
+
+      await tester.fling(find.text('item2'), const Offset(0, 60), 1000);
+      await tester.pumpAndSettle();
+
+      expect(controller.value, 0.5);
+      expect(_contentPosition(tester).pixels, 0.0);
+      expect(dragStarts, 1);
+      expect(dragEnds, [0.5]);
+      expect(snaps, [0.5]);
+    });
+
+    testWidgets('a slow drag on the content snaps the sheet to the nearest '
+        'point', (tester) async {
+      final controller = OverBottomSheetController(ratio: 1.0);
+      await tester.pumpWidget(
+        _scrollableSheet(
+          controller: controller,
+          snapPoints: const [0.0, 0.5, 1.0],
+        ),
+      );
+
+      final gesture = await _startContentDrag(tester);
+      await gesture.moveBy(const Offset(0, 150));
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(controller.value, 0.5);
+    });
+
+    testWidgets(
+      'a fling up continues into the content once the sheet is open',
+      (tester) async {
+        final controller = OverBottomSheetController(ratio: 0.9);
+        await tester.pumpWidget(_scrollableSheet(controller: controller));
+
+        await tester.fling(find.text('item2'), const Offset(0, -200), 2000);
+        await tester.pump();
+        expect(controller.value, 1.0);
+        final pixelsAtRelease = _contentPosition(tester).pixels;
+        expect(pixelsAtRelease, greaterThan(0.0));
+
+        await tester.pumpAndSettle();
+        expect(controller.value, 1.0);
+        expect(_contentPosition(tester).pixels, greaterThan(pixelsAtRelease));
+      },
+    );
+
+    testWidgets('scrolling the content alone does not call the callbacks', (
+      tester,
+    ) async {
+      var dragStarts = 0;
+      final dragEnds = <double>[];
+      final controller = OverBottomSheetController(ratio: 1.0);
+      await tester.pumpWidget(
+        _scrollableSheet(
+          controller: controller,
+          onDragStart: () => dragStarts++,
+          onDragEnd: dragEnds.add,
+        ),
+      );
+
+      await tester.fling(find.text('item2'), const Offset(0, -200), 2000);
+      await tester.pumpAndSettle();
+
+      expect(controller.value, 1.0);
+      expect(_contentPosition(tester).pixels, greaterThan(0.0));
+      expect(dragStarts, 0);
+      expect(dragEnds, isEmpty);
+    });
+
+    testWidgets('a drag keeps moving the sheet when the content position is '
+        'replaced', (tester) async {
+      final dragEnds = <double>[];
+      final controller = OverBottomSheetController(ratio: 1.0);
+      await tester.pumpWidget(
+        _scrollableSheet(controller: controller, onDragEnd: dragEnds.add),
+      );
+
+      final gesture = await _startContentDrag(tester);
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+      final oldPosition = _contentPosition(tester);
+
+      // A new physics type makes the scrollable replace its position.
+      await tester.pumpWidget(
+        _scrollableSheet(
+          controller: controller,
+          onDragEnd: dragEnds.add,
+          physics: const BouncingScrollPhysics(),
+        ),
+      );
+      expect(_contentPosition(tester), isNot(same(oldPosition)));
+
+      // 150px more brings the sheet to 0.375, closer to 0.0 than to 1.0.
+      await gesture.moveBy(const Offset(0, 150));
+      await tester.pump();
+      expect(controller.value, closeTo(0.375, 1e-6));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(dragEnds, hasLength(1));
+      expect(controller.value, 0.0);
+    });
+
+    testWidgets('a reversed list scrolls on its own', (tester) async {
+      final controller = OverBottomSheetController(ratio: 1.0);
+      await tester.pumpWidget(
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            handleNestedScroll: true,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: ListView.builder(
+              reverse: true,
+              itemCount: 50,
+              itemBuilder: (context, index) =>
+                  SizedBox(height: 40, child: Text('item$index')),
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+
+      final gesture = await _startContentDrag(tester);
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+
+      expect(controller.value, 1.0);
+      expect(_contentPosition(tester).pixels, greaterThan(0.0));
+      await gesture.up();
+    });
+
+    testWidgets('the content scrolls on its own when disabled', (tester) async {
+      final controller = OverBottomSheetController(ratio: 0.5);
+      await tester.pumpWidget(
+        _scrollableSheet(controller: controller, handleNestedScroll: false),
+      );
+
+      await tester.drag(find.text('item2'), const Offset(0, -200));
+      await tester.pumpAndSettle();
+
+      expect(controller.value, 0.5);
+      expect(_contentPosition(tester).pixels, greaterThan(0.0));
+    });
+
+    testWidgets('toggling the flag attaches and detaches the content', (
       tester,
     ) async {
       final controller = OverBottomSheetController(ratio: 1.0);
 
-      Widget buildSheet({required bool handleNestedScroll}) => _app(
-        OverBottomSheet(
-          controller: controller,
-          handleNestedScroll: handleNestedScroll,
-          maxHeight: 500,
-          minHeight: 100,
-          header: const SizedBox(height: 50),
-          content: Builder(
-            builder: (context) {
-              return GestureDetector(
-                onTap: () {
-                  ScrollUpdateNotification(
-                    depth: 0,
-                    metrics: FixedScrollMetrics(
-                      minScrollExtent: 0,
-                      maxScrollExtent: 1000,
-                      pixels: 100, // NOT at top
-                      viewportDimension: 400,
-                      axisDirection: AxisDirection.down,
-                      devicePixelRatio: 1.0,
-                    ),
-                    context: context,
-                  ).dispatch(context);
-                },
-                child: Container(height: 450, color: _blue),
-              );
-            },
+      // A slow drag of 300px leaves the sheet near 0.25, which snaps to 0.0.
+      Future<void> dragContentDown() async {
+        final gesture = await _startContentDrag(tester);
+        await gesture.moveBy(const Offset(0, 300));
+        await tester.pump(const Duration(seconds: 1));
+        await gesture.up();
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pumpWidget(_scrollableSheet(controller: controller));
+      await dragContentDown();
+      expect(controller.value, 0.0);
+
+      await tester.pumpWidget(
+        _scrollableSheet(controller: controller, handleNestedScroll: false),
+      );
+      unawaited(controller.open());
+      await tester.pumpAndSettle();
+      await dragContentDown();
+      expect(controller.value, 1.0);
+
+      await tester.pumpWidget(_scrollableSheet(controller: controller));
+      await dragContentDown();
+      expect(controller.value, 0.0);
+    });
+
+    testWidgets('content that does not scroll moves the sheet', (tester) async {
+      final controller = OverBottomSheetController(ratio: 1.0);
+      await tester.pumpWidget(
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            handleNestedScroll: true,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: const Center(child: Text('STATIC')),
+            child: const SizedBox.expand(),
           ),
-          child: const SizedBox(),
         ),
       );
 
-      await tester.pumpWidget(buildSheet(handleNestedScroll: true));
-      await tester.tap(find.byType(GestureDetector).last);
+      await tester.drag(find.text('STATIC'), const Offset(0, 200));
       await tester.pump();
 
-      // The recorded content position blocks the drag.
-      await tester.drag(find.byType(OverBottomSheet), const Offset(0, 100));
-      await tester.pump();
-      expect(controller.value, 1.0);
+      expect(controller.value, closeTo(0.5, 0.05));
+    });
 
-      // Turning the option off and on again forgets the stale position.
-      await tester.pumpWidget(buildSheet(handleNestedScroll: false));
-      await tester.pumpWidget(buildSheet(handleNestedScroll: true));
+    testWidgets('a vertical drag on a horizontal list moves the sheet', (
+      tester,
+    ) async {
+      final controller = OverBottomSheetController(ratio: 1.0);
+      await tester.pumpWidget(
+        _app(
+          OverBottomSheet(
+            controller: controller,
+            handleNestedScroll: true,
+            maxHeight: 500,
+            minHeight: 100,
+            header: const SizedBox(height: 50),
+            content: SizedBox(
+              height: 100,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: 50,
+                itemBuilder: (context, index) =>
+                    SizedBox(width: 100, child: Text('column$index')),
+              ),
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
 
-      // Base: 500 - 100 = 400. Drag 160px -> ratio ~= 0.6
-      await tester.drag(find.byType(OverBottomSheet), const Offset(0, 160));
+      await tester.drag(find.text('column1'), const Offset(0, 200));
       await tester.pump();
-      expect(controller.value, closeTo(0.6, 0.1));
+
+      // The touch slop is not applied to the sheet.
+      expect(controller.value, closeTo(0.5, 0.1));
     });
   });
+}
+
+/// Places a sheet whose content is a [ListView] of 50 items of 40px.
+Widget _scrollableSheet({
+  required OverBottomSheetController controller,
+  bool handleNestedScroll = true,
+  List<double> snapPoints = const [0.0, 1.0],
+  ScrollPhysics? physics,
+  VoidCallback? onDragStart,
+  void Function(double)? onDragEnd,
+  void Function(double)? onSnapComplete,
+}) {
+  return _app(
+    OverBottomSheet(
+      controller: controller,
+      handleNestedScroll: handleNestedScroll,
+      snapPoints: snapPoints,
+      maxHeight: 500,
+      minHeight: 100,
+      onDragStart: onDragStart,
+      onDragEnd: onDragEnd,
+      onSnapComplete: onSnapComplete,
+      header: const SizedBox(height: 50),
+      content: ListView.builder(
+        physics: physics,
+        itemCount: 50,
+        itemBuilder: (context, index) =>
+            SizedBox(height: 40, child: Text('item$index')),
+      ),
+      child: const SizedBox.expand(),
+    ),
+  );
+}
+
+/// The scroll position of the content of the sheet.
+ScrollPosition _contentPosition(WidgetTester tester) {
+  return tester
+      .state<ScrollableState>(
+        find.descendant(
+          of: find.byType(OverBottomSheet),
+          matching: find.byType(Scrollable),
+        ),
+      )
+      .position;
+}
+
+/// Starts a drag on the content and moves it past the touch slop, so that
+/// later moves are applied in full.
+Future<TestGesture> _startContentDrag(
+  WidgetTester tester, {
+  bool up = false,
+}) async {
+  final content = find.descendant(
+    of: find.byType(OverBottomSheet),
+    matching: find.byType(Scrollable),
+  );
+  final gesture = await tester.startGesture(
+    tester.getTopLeft(content) + const Offset(100, 60),
+  );
+  await gesture.moveBy(Offset(0, up ? -kTouchSlop - 1 : kTouchSlop + 1));
+  await tester.pump();
+  return gesture;
 }
