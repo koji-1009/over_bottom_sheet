@@ -15,12 +15,23 @@ A Flutter widget that provides an always-visible, draggable bottom sheet with mu
 * Nested scroll handling (scrollable content inside sheet)
 * State callbacks (`onDragStart`, `onDragEnd`, `onSnapComplete`)
 * Flexible height/width constraints with auto-detect (>1.0 = pixels, ≤1.0 = ratio)
-* Material 3 theming support via `package:material_ui` (`showDragHandle`, `shadowColor`, `surfaceTintColor`)
+* Material 3 theming support via `package:material_ui`: follows `BottomSheetThemeData` and the color scheme, with a standard drag handle
 * `ValueNotifier`-based controller for reactive updates
 
 ## Demo
 
-![Live Demo](https://koji-1009.github.io/over_bottom_sheet/)
+[Live Demo](https://koji-1009.github.io/over_bottom_sheet/)
+
+## Requirements
+
+* Flutter 3.50.0 or later
+* [`package:material_ui`](https://pub.dev/packages/material_ui): the sheet is built with its widgets and reads its theme
+
+## Installation
+
+```sh
+flutter pub add over_bottom_sheet
+```
 
 ## Usage
 
@@ -109,16 +120,25 @@ OverBottomSheet(
 ### Controller Methods
 
 ```dart
+// Start at a specific position (default: 1.0, fully open)
+final controller = OverBottomSheetController(ratio: 0.5);
+
 // Animate to specific position
 controller.animateTo(0.5);
+controller.animateTo(0.5, duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
 
 // Open/close shortcuts
 controller.open();
 controller.close();
 
+// Jump to a position without animation
+controller.updateRatio(0.3);
+
 // Listen to value changes
 controller.addListener(() => print(controller.value));
 ```
+
+The futures returned by `animateTo`, `open`, and `close` complete when the animation finishes, and also when it is interrupted by another animation or by a drag. Ratios are clamped between 0.0 and 1.0.
 
 ## Size Constraints
 
@@ -131,6 +151,8 @@ Values are auto-detected:
 | `maxHeight` | Maximum sheet height (required)  |
 | `minHeight` | Minimum sheet height (required)  |
 | `width`     | Sheet width (optional, defaults to full width) |
+
+A value of exactly `1.0` is a ratio, meaning 100% of the parent size. When `minHeight` resolves to the same height as `maxHeight` or more, the sheet is not shown and only `child` is rendered. A ratio requires a parent with a bounded size in that direction.
 
 ## API Reference
 
@@ -148,14 +170,22 @@ See the [API documentation](https://pub.dev/documentation/over_bottom_sheet/late
 | `handleNestedScroll`         | `bool`                       | Enable nested scroll handling              |
 | `velocityThreshold`          | `double`                     | Fling detection threshold (default: 300.0) |
 | `showDragHandle`             | `bool?`                      | Show Material 3 drag handle                |
+| `dragHandleColor`            | `Color?`                     | Drag handle color                          |
+| `dragHandleSize`             | `Size?`                      | Drag handle size (default: 32x4)           |
+| `backgroundColor`            | `Color?`                     | Sheet background color                     |
+| `elevation`                  | `double?`                    | Sheet elevation (default: 1.0)             |
 | `shadowColor`                | `Color?`                     | Sheet shadow color                         |
 | `surfaceTintColor`           | `Color?`                     | Material 3 surface tint                    |
+| `shape`                      | `ShapeBorder?`               | Sheet shape (e.g., rounded top corners)    |
+| `clipBehavior`               | `Clip?`                      | Sheet clip behavior (default: `Clip.none`) |
 | `onDragStart`                | `VoidCallback?`              | Called when drag begins                    |
 | `onDragEnd`                  | `void Function(double)?`     | Called with target snap ratio              |
 | `onSnapComplete`             | `void Function(double)?`     | Called after snap animation completes      |
 | `header` / `headerBuilder`   | `Widget` / `Function`        | Header widget                              |
 | `content` / `contentBuilder` | `Widget` / `Function`        | Sheet content                              |
 | `child`                      | `Widget`                     | Background content (required)              |
+
+The appearance properties fall back to `BottomSheetThemeData` of the ambient theme, then to the defaults above; `backgroundColor` defaults to `ColorScheme.surfaceContainerLow`. When both `header` and `headerBuilder` (or `content` and `contentBuilder`) are given, the widget takes priority over the builder.
 
 ## License
 
