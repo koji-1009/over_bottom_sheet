@@ -1,15 +1,16 @@
 name: over_bottom_sheet
 description: An always-visible, draggable bottom sheet widget with multiple snap points and nested scroll support.
-version: 1.0.1
+version: 2.0.0
 homepage: https://github.com/koji-1009/over_bottom_sheet
 
 environment:
-  sdk: '>=3.8.0 <4.0.0'
-  flutter: ">=3.32.0"
+  sdk: '>=3.14.0 <4.0.0'
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.11.0
 
 dev_dependencies:
   flutter_test:

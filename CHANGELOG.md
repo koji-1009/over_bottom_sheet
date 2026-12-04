@@ -1,3 +1,9 @@
+## 2.0.0
+
+* **BREAKING**: Migrate from `package:flutter/material.dart` to `package:material_ui`. Requires Flutter 3.50.0 or later.
+* Fix `OverBottomSheet` failing to compile as a `const` expression. The check that `snapPoints` has at least 2 values now runs when the widget is mounted or updated.
+* Migrate the example app to `package:material_ui`.
+
 ## 1.0.1
 
 * Fix `animateTo`, `open`, and `close` futures never completing when the animation is interrupted by another animation or by a drag.

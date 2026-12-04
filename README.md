@@ -15,7 +15,7 @@ A Flutter widget that provides an always-visible, draggable bottom sheet with mu
 * Nested scroll handling (scrollable content inside sheet)
 * State callbacks (`onDragStart`, `onDragEnd`, `onSnapComplete`)
 * Flexible height/width constraints with auto-detect (>1.0 = pixels, ≤1.0 = ratio)
-* Material 3 theming support (`showDragHandle`, `shadowColor`, `surfaceTintColor`)
+* Material 3 theming support via `package:material_ui` (`showDragHandle`, `shadowColor`, `surfaceTintColor`)
 * `ValueNotifier`-based controller for reactive updates
 
 ## Demo
