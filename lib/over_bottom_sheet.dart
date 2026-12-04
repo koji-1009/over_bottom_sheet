@@ -26,6 +26,8 @@
 /// ```
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -282,14 +284,20 @@ class OverBottomSheet extends StatefulWidget {
   /// Must contain at least 2 values. Defaults to `[0.0, 1.0]`.
   final List<double> snapPoints;
 
-  /// Whether to enable nested scroll handling.
+  /// Whether a scrollable in [content] moves the sheet.
   ///
-  /// When true, dragging over the sheet content does not move the sheet
-  /// while the sheet is at its maximum position and the content is scrolled
-  /// away from the top, so that the content can be scrolled back first.
+  /// When true, the sheet provides a [PrimaryScrollController] to [content]
+  /// on every platform. A vertical scrollable that uses it, such as a
+  /// [ListView] without a `controller` and with `primary` left unset, first
+  /// moves the sheet: while the content is at its top, dragging it moves the
+  /// sheet between the lowest and the highest snap points, and once the sheet
+  /// reaches either end, the rest of the drag scrolls the content.
   ///
-  /// The header and the drag handle always move the sheet, regardless of
-  /// this flag.
+  /// When false, a scrollable in [content] scrolls on its own and does not
+  /// move the sheet.
+  ///
+  /// The header, the drag handle, and the parts of [content] that do not
+  /// scroll always move the sheet, regardless of this flag.
   final bool handleNestedScroll;
 
   /// Called when the user starts dragging the sheet.
@@ -324,8 +332,14 @@ class _OverBottomSheetState extends State<OverBottomSheet>
   /// Cached sorted snap points to avoid sorting on every build.
   late List<double> _sortedSnaps;
 
-  /// Tracks whether the content scroll is at the top.
-  bool _isContentAtTop = true;
+  /// Scroll controller given to the content while
+  /// [OverBottomSheet.handleNestedScroll] is enabled.
+  late final _SheetScrollController _scrollController;
+
+  /// Distance in pixels between the closed and the fully open positions.
+  ///
+  /// Updated on every layout.
+  double _base = 0;
 
   OverBottomSheetController get _controller =>
       widget.controller ?? (_innerController ??= OverBottomSheetController());
@@ -375,6 +389,7 @@ class _OverBottomSheetState extends State<OverBottomSheet>
       value: _controller.value,
     )..addListener(_onAnimationUpdate);
     _controller.setAnimationHandler(_animateTo);
+    _scrollController = _SheetScrollController(this);
     _updateSortedSnaps();
   }
 
@@ -389,14 +404,12 @@ class _OverBottomSheetState extends State<OverBottomSheet>
     if (!listEquals(widget.snapPoints, oldWidget.snapPoints)) {
       _updateSortedSnaps();
     }
-    if (widget.handleNestedScroll != oldWidget.handleNestedScroll) {
-      _isContentAtTop = true;
-    }
   }
 
   @override
   void dispose() {
     _controller.setAnimationHandler(null);
+    _scrollController.dispose();
     _animationController.dispose();
     _innerController?.dispose();
     super.dispose();
@@ -528,10 +541,20 @@ class _OverBottomSheetState extends State<OverBottomSheet>
     widget.onDragStart?.call();
   }
 
-  void _handleDragEnd(DragEndDetails details) {
+  /// Moves the sheet by a vertical pointer movement of [delta] pixels.
+  ///
+  /// A positive [delta] moves the sheet down.
+  void _handleDragUpdate(double delta) {
+    _controller.updateRatio(_controller.value - delta / _base);
+  }
+
+  /// Snaps the sheet at the end of a drag.
+  ///
+  /// A positive [velocity], in pixels per second, is a fling down.
+  void _handleDragEnd(double velocity) {
     final targetSnap = calculateTargetSnap(
       currentValue: _controller.value,
-      velocity: details.primaryVelocity ?? 0,
+      velocity: velocity,
       velocityThreshold: widget.velocityThreshold,
       sortedSnaps: _sortedSnaps,
     );
@@ -545,27 +568,13 @@ class _OverBottomSheetState extends State<OverBottomSheet>
   }
 
   /// Wraps [child] with the vertical drag handling of the sheet.
-  ///
-  /// When [nestedScrollAware] is true, the drag is ignored while the sheet is
-  /// fully open and the content is scrolled away from the top.
-  Widget _buildDragTarget({
-    required double base,
-    required bool nestedScrollAware,
-    required Widget child,
-  }) {
+  Widget _buildDragTarget({required Widget child}) {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onVerticalDragStart: (_) => _handleDragStart(),
-      onVerticalDragUpdate: (details) {
-        if (nestedScrollAware &&
-            widget.handleNestedScroll &&
-            _controller.value >= _sortedSnaps.last &&
-            !_isContentAtTop) {
-          return;
-        }
-        _controller.updateRatio(_controller.value - details.delta.dy / base);
-      },
-      onVerticalDragEnd: _handleDragEnd,
+      onVerticalDragUpdate: (details) => _handleDragUpdate(details.delta.dy),
+      onVerticalDragEnd: (details) =>
+          _handleDragEnd(details.primaryVelocity ?? 0),
       child: child,
     );
   }
@@ -588,6 +597,18 @@ class _OverBottomSheetState extends State<OverBottomSheet>
         // Ensure base is not zero to avoid division by zero
         if (base <= 0) {
           return widget.child;
+        }
+        _base = base;
+
+        Widget content = SizedBox.expand(child: _content);
+        if (widget.handleNestedScroll) {
+          content = PrimaryScrollController(
+            controller: _scrollController,
+            // Let the content inherit the controller on every platform, not
+            // only on mobile platforms.
+            automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
+            child: content,
+          );
         }
 
         return Stack(
@@ -630,8 +651,6 @@ class _OverBottomSheetState extends State<OverBottomSheet>
                       SizedBox(
                         width: double.infinity,
                         child: _buildDragTarget(
-                          base: base,
-                          nestedScrollAware: false,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -641,25 +660,11 @@ class _OverBottomSheetState extends State<OverBottomSheet>
                           ),
                         ),
                       ),
-                      Expanded(
-                        child: NotificationListener<ScrollNotification>(
-                          onNotification: (notification) {
-                            if (widget.handleNestedScroll &&
-                                notification.depth == 0 &&
-                                notification.metrics.axis == Axis.vertical) {
-                              // Track if content is at the top
-                              _isContentAtTop =
-                                  notification.metrics.pixels <= 0;
-                            }
-                            return false; // Don't consume the notification
-                          },
-                          child: _buildDragTarget(
-                            base: base,
-                            nestedScrollAware: true,
-                            child: SizedBox.expand(child: _content),
-                          ),
-                        ),
-                      ),
+                      // A scrollable in the content claims its own drags, so
+                      // this only handles the parts that do not scroll.
+                      // Scrollables that use the primary scroll controller
+                      // move the sheet through _SheetScrollPosition.
+                      Expanded(child: _buildDragTarget(child: content)),
                     ],
                   ),
                 ),
@@ -669,6 +674,125 @@ class _OverBottomSheetState extends State<OverBottomSheet>
         );
       },
     );
+  }
+}
+
+/// Scroll controller that lets the content of [OverBottomSheet] move the sheet.
+class _SheetScrollController extends ScrollController {
+  _SheetScrollController(this._sheet);
+
+  final _OverBottomSheetState _sheet;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) {
+    return _SheetScrollPosition(
+      sheet: _sheet,
+      physics: physics,
+      context: context,
+      oldPosition: oldPosition,
+    );
+  }
+}
+
+/// Scroll position that moves the sheet before it scrolls the content.
+///
+/// While the content is at its top, a drag moves the sheet between its lowest
+/// and highest snap points. Once the sheet reaches either end, the rest of the
+/// drag scrolls the content.
+class _SheetScrollPosition extends ScrollPositionWithSingleContext {
+  _SheetScrollPosition({
+    required this.sheet,
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+  });
+
+  final _OverBottomSheetState sheet;
+
+  /// Whether the current drag has moved the sheet.
+  bool _isDraggingSheet = false;
+
+  @override
+  void absorb(ScrollPosition other) {
+    super.absorb(other);
+    if (other is _SheetScrollPosition) {
+      _isDraggingSheet = other._isDraggingSheet;
+    }
+  }
+
+  @override
+  void applyUserOffset(double delta) {
+    // Only a scrollable whose top is its start lines up with the sheet.
+    if (axisDirection != AxisDirection.down) {
+      super.applyUserOffset(delta);
+      return;
+    }
+
+    var remaining = delta;
+
+    // A drag down scrolls the content back to its top before it moves the
+    // sheet.
+    final toTop = pixels - minScrollExtent;
+    if (remaining > 0 && toTop > 0) {
+      final scrolled = math.min(remaining, toTop);
+      super.applyUserOffset(scrolled);
+      remaining -= scrolled;
+    }
+
+    remaining = _moveSheet(remaining);
+    if (remaining != 0) {
+      super.applyUserOffset(remaining);
+    }
+  }
+
+  /// Moves the sheet by as much of [delta] as it can take and returns the
+  /// rest.
+  ///
+  /// A positive [delta] is a drag down. The sheet moves only while the
+  /// content rests at its top.
+  double _moveSheet(double delta) {
+    if (delta == 0 ||
+        (pixels - minScrollExtent).abs() > precisionErrorTolerance) {
+      return delta;
+    }
+
+    final value = sheet._controller.value;
+    final snaps = sheet._sortedSnaps;
+    // Pixels the sheet can still move in the direction of the drag.
+    final room =
+        (delta < 0 ? snaps.last - value : value - snaps.first) * sheet._base;
+    if (room <= precisionErrorTolerance) {
+      return delta;
+    }
+
+    if (!_isDraggingSheet) {
+      _isDraggingSheet = true;
+      sheet._handleDragStart();
+    }
+    final consumed = delta.abs() <= room ? delta : room * delta.sign;
+    sheet._handleDragUpdate(consumed);
+    return delta - consumed;
+  }
+
+  @override
+  void goBallistic(double velocity) {
+    if (!_isDraggingSheet) {
+      super.goBallistic(velocity);
+      return;
+    }
+    _isDraggingSheet = false;
+
+    // A scroll velocity is positive when the content scrolls forward, which
+    // is a fling up.
+    sheet._handleDragEnd(-velocity);
+
+    // Pass a fling up on to the content once the sheet is fully open.
+    final isSheetAtTop = sheet._controller.value >= sheet._sortedSnaps.last;
+    super.goBallistic(isSheetAtTop && velocity > 0 ? velocity : 0);
   }
 }
 

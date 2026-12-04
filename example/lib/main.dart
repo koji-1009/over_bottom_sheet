@@ -111,8 +111,9 @@ class _MyHomePageState extends State<MyHomePage> {
             ],
           ),
         ),
+        // Uses the primary scroll controller of the sheet, so that dragging
+        // the list moves the sheet first.
         content: ListView.builder(
-          primary: false,
           padding: const EdgeInsets.all(16),
           itemCount: 30,
           itemBuilder: (context, index) => Card(

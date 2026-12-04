@@ -77,7 +77,7 @@ OverBottomSheet(
 
 ### Nested Scroll Handling
 
-While the sheet is fully open and its content is scrolled away from the top, dragging over the content does not move the sheet, so the content can be scrolled back first. The header and the drag handle always move the sheet.
+With `handleNestedScroll: true`, a scrollable in `content` moves the sheet before it scrolls. While the content is at its top, dragging it moves the sheet between the lowest and the highest snap points; once the sheet reaches either end, the rest of the drag scrolls the content. Dragging down scrolls the content back to its top before the sheet starts to close. The header, the drag handle, and the parts of the content that do not scroll always move the sheet.
 
 ```dart
 OverBottomSheet(
@@ -86,6 +86,8 @@ OverBottomSheet(
   // ...
 )
 ```
+
+The sheet provides its scroll controller to `content` as the `PrimaryScrollController`, on every platform. A vertical scrollable picks it up when it has no `controller` and `primary` is left unset (or set to `true`). To build a scroll view that needs the controller explicitly, read it with `PrimaryScrollController.of(context)` inside `content`.
 
 ### State Callbacks
 

@@ -9,4 +9,14 @@ void main() {
     expect(find.text('Sheet Item 1'), findsOneWidget);
     expect(find.text('Background Item 1'), findsOneWidget);
   });
+
+  testWidgets('dragging the sheet list moves the sheet', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    expect(find.text('100%'), findsOneWidget);
+
+    await tester.drag(find.text('Sheet Item 1'), const Offset(0, 300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('100%'), findsNothing);
+  });
 }
